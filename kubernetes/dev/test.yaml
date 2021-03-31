@@ -1,0 +1,63 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poc-frontend
+  namespace: poc
+  labels:
+    name: poc-frontend
+    app: poc
+spec:
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      name: poc-frontend
+  template:
+    metadata:
+      annotations:
+        deploymentDate: 2020-09-09T00:00
+      labels:
+        name: poc-frontend
+        app: poc
+    spec:
+      volumes:
+      - name: aysa-self-crt
+        secret:
+          secretName: aysa-self-crt
+          defaultMode: 384
+      - name: aysa-self-key
+        secret:
+          secretName: aysa-self-key
+          defaultMode: 384
+      containers:
+      - name: poc-frontend
+        image: samplecr.azurecr.io/poc-frontend:dev
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+        - containerPort: 443
+        volumeMounts:
+        - mountPath: /etc/nginx/ssl/crt
+          name: aysa-self-crt
+        - mountPath: /etc/nginx/ssl/key
+          name: aysa-self-key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: poc-frontend
+  namespace: poc
+  labels:
+    name: poc-frontend
+    app: poc
+spec:
+  selector:
+    name: poc-frontend
+  type: LoadBalancer
+  ports:
+  - name: http-port
+    port: 80
+    targetPort: 80
+  - name: https-port
+    port: 443
+    targetPort: 443
